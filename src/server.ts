@@ -2444,6 +2444,118 @@ app.get(
     }
 );
 
+/* =====================================================
+   GET NEWS BY SLUG
+===================================================== */
+
+app.get(
+    "/api/news/slug/:slug",
+
+    async (
+        req: Request,
+        res: Response
+    ) => {
+
+        try {
+
+            const rawSlug =
+                req.params.slug;
+
+            const slug =
+                decodeURIComponent(
+                    Array.isArray(
+                        rawSlug
+                    )
+                        ? rawSlug[0]
+                        : rawSlug
+                ).trim();
+
+            console.log(
+                "GET NEWS BY SLUG:",
+                slug
+            );
+
+            const {
+                data,
+                error
+            } =
+                await supabase
+                    .from("news")
+                    .select("*")
+                    .eq(
+                        "slug",
+                        slug
+                    )
+                    .eq(
+                        "status",
+                        "published"
+                    )
+                    .maybeSingle();
+
+            if (error) {
+
+                console.error(
+                    "Get news by slug error:",
+                    error
+                );
+
+                return res.status(
+                    500
+                ).json({
+                    success: false,
+                    message:
+                        "ไม่สามารถโหลดข้อมูลข่าวสารได้",
+                    error:
+                        error.message
+                });
+
+            }
+
+            if (!data) {
+
+                return res.status(
+                    404
+                ).json({
+                    success: false,
+                    message:
+                        "ไม่พบข่าวสาร",
+                    slug
+                });
+
+            }
+
+            return res.json({
+
+                success:
+                    true,
+
+                data
+
+            });
+
+        } catch (error) {
+
+            console.error(
+                "Get news by slug error:",
+                error
+            );
+
+            return res.status(
+                500
+            ).json({
+
+                success:
+                    false,
+
+                message:
+                    "เกิดข้อผิดพลาดในการโหลดข่าวสาร"
+
+            });
+
+        }
+
+    }
+);
 
 /*
 GET NEWS BY ID
