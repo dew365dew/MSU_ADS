@@ -512,107 +512,61 @@ GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
 GET /api/personnel/:id
 */
 
-app.get(
-    "/api/personnel/slug/:slug",
+pp.get(
+  "/api/personnel/slug/:slug",
+  async (req: Request, res: Response) => {
+    try {
+      const rawSlug = req.params.slug;
 
-    async (
-        req: Request,
-        res: Response
-    ) => {
+      const slug = decodeURIComponent(
+        Array.isArray(rawSlug)
+          ? rawSlug[0]
+          : rawSlug
+      ).trim();
 
-        try {
+      const { data, error } = await supabase
+        .from("personnel")
+        .select("*")
+        .eq("slug", slug)
+        .eq("is_active", true)
+        .maybeSingle();
 
-            /*
-             * สำคัญ:
-             * Express TypeScript อาจมอง
-             * req.params.slug เป็น string | string[]
-             *
-             * จึงใช้ String() ก่อน
-             */
-            const slug =
-                decodeURIComponent(
-                    String(
-                        req.params.slug
-                    )
-                ).trim();
+      if (error) {
+        console.error(
+          "Get personnel by slug error:",
+          error
+        );
 
-            if (!slug) {
+        return res.status(500).json({
+          success: false,
+          message: "ไม่สามารถโหลดข้อมูลบุคลากรได้",
+          error: error.message,
+        });
+      }
 
-                return res.status(400).json({
+      if (!data) {
+        return res.status(404).json({
+          success: false,
+          message: "ไม่พบบุคลากร",
+        });
+      }
 
-                    success:
-                        false,
+      return res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      console.error(
+        "Get personnel by slug error:",
+        error
+      );
 
-                    message:
-                        "ไม่พบ slug"
-
-                });
-
-            }
-
-            const {
-                data,
-                error
-            } = await supabase
-                .from("personnel")
-                .select("*")
-                .eq(
-                    "slug",
-                    slug
-                )
-                .eq(
-                    "is_active",
-                    true
-                )
-                .maybeSingle();
-
-            if (error) {
-                throw error;
-            }
-
-            if (!data) {
-
-                return res.status(404).json({
-
-                    success:
-                        false,
-
-                    message:
-                        "ไม่พบบุคลากร"
-
-                });
-
-            }
-
-            return res.json({
-
-                success:
-                    true,
-
-                data
-
-            });
-
-        } catch (error) {
-
-            console.error(
-                "Get personnel by slug error:",
-                error
-            );
-
-            return res.status(500).json({
-
-                success:
-                    false,
-
-                message:
-                    "ไม่สามารถดึงข้อมูลบุคลากรได้"
-
-            });
-
-        }
-
+      return res.status(500).json({
+        success: false,
+        message: "เกิดข้อผิดพลาดในการโหลดข้อมูล",
+      });
     }
+  }
 );
 
 
