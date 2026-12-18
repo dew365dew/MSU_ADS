@@ -10,22 +10,35 @@ import jwt from "jsonwebtoken";
 import multer from "multer";
 import crypto from "crypto";
 
-import { supabase, STORAGE_BUCKET } from "./supabase.js";
+import {
+    supabase,
+    STORAGE_BUCKET
+} from "./supabase.js";
 
 import {
     authMiddleware,
     AuthRequest
 } from "./auth.js";
 
+
 dotenv.config();
+
 
 const app = express();
 
-const PORT = Number(process.env.PORT) || 5000;
-const JWT_SECRET = process.env.JWT_SECRET;
+const PORT =
+    Number(process.env.PORT) || 5000;
+
+const JWT_SECRET =
+    process.env.JWT_SECRET;
+
 
 if (!JWT_SECRET) {
-    throw new Error("ไม่พบ JWT_SECRET ใน .env");
+
+    throw new Error(
+        "ไม่พบ JWT_SECRET ใน .env"
+    );
+
 }
 
 
@@ -40,10 +53,15 @@ app.use(
     })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({
-    extended: true
-}));
+app.use(
+    express.json()
+);
+
+app.use(
+    express.urlencoded({
+        extended: true
+    })
+);
 
 
 /* =====================================================
@@ -51,11 +69,17 @@ app.use(express.urlencoded({
 ===================================================== */
 
 const upload = multer({
-    storage: multer.memoryStorage(),
+
+    storage:
+        multer.memoryStorage(),
 
     limits: {
-        fileSize: 10 * 1024 * 1024
+
+        fileSize:
+            10 * 1024 * 1024
+
     }
+
 });
 
 
@@ -63,7 +87,9 @@ const upload = multer({
    HELPER
 ===================================================== */
 
-function makeSlug(text: string) {
+function makeSlug(
+    text: string
+) {
 
     return text
         .trim()
@@ -73,19 +99,34 @@ function makeSlug(text: string) {
             /[^\u0E00-\u0E7Fa-zA-Z0-9-]/g,
             ""
         )
-        .replace(/-+/g, "-");
+        .replace(
+            /-+/g,
+            "-"
+        );
+
 }
 
 
-function getExtension(filename: string) {
+function getExtension(
+    filename: string
+) {
 
-    const parts = filename.split(".");
+    const parts =
+        filename.split(".");
 
-    if (parts.length < 2) {
+    if (
+        parts.length < 2
+    ) {
+
         return "jpg";
+
     }
 
-    return parts.pop()?.toLowerCase() || "jpg";
+    return (
+        parts.pop()?.toLowerCase()
+        || "jpg"
+    );
+
 }
 
 
@@ -94,16 +135,24 @@ function getPublicUrl(
 ) {
 
     if (!path) {
+
         return null;
+
     }
 
     const {
         data
-    } = supabase.storage
-        .from(STORAGE_BUCKET)
-        .getPublicUrl(path);
+    } =
+        supabase.storage
+            .from(
+                STORAGE_BUCKET
+            )
+            .getPublicUrl(
+                path
+            );
 
     return data.publicUrl;
+
 }
 
 
@@ -129,28 +178,41 @@ async function uploadImage(
 
     const {
         error
-    } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .upload(
-            filePath,
-            file.buffer,
-            {
-                contentType:
-                    file.mimetype,
+    } =
+        await supabase.storage
+            .from(
+                STORAGE_BUCKET
+            )
+            .upload(
+                filePath,
+                file.buffer,
+                {
+                    contentType:
+                        file.mimetype,
 
-                upsert:
-                    false
-            }
-        );
+                    upsert:
+                        false
+                }
+            );
 
     if (error) {
+
         throw error;
+
     }
 
     return {
-        path: filePath,
-        url: getPublicUrl(filePath)
+
+        path:
+            filePath,
+
+        url:
+            getPublicUrl(
+                filePath
+            )
+
     };
+
 }
 
 
@@ -163,16 +225,21 @@ async function deleteStorageFile(
 ) {
 
     if (!path) {
+
         return;
+
     }
 
     const {
         error
-    } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .remove([
-            path
-        ]);
+    } =
+        await supabase.storage
+            .from(
+                STORAGE_BUCKET
+            )
+            .remove([
+                path
+            ]);
 
     if (error) {
 
@@ -182,6 +249,7 @@ async function deleteStorageFile(
         );
 
     }
+
 }
 
 
@@ -191,6 +259,7 @@ async function deleteStorageFile(
 
 app.get(
     "/",
+
     (
         req: Request,
         res: Response
@@ -237,12 +306,15 @@ app.post(
                 password
             } = req.body;
 
+
             if (
                 !username ||
                 !password
             ) {
 
-                return res.status(400).json({
+                return res.status(
+                    400
+                ).json({
 
                     success:
                         false,
@@ -254,25 +326,33 @@ app.post(
 
             }
 
+
             const {
                 data: admin,
                 error
-            } = await supabase
-                .from("admins")
-                .select("*")
-                .eq(
-                    "username",
-                    username
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("admins")
+                    .select("*")
+                    .eq(
+                        "username",
+                        username
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!admin) {
 
-                return res.status(401).json({
+                return res.status(
+                    401
+                ).json({
 
                     success:
                         false,
@@ -284,9 +364,12 @@ app.post(
 
             }
 
+
             if (!admin.is_active) {
 
-                return res.status(403).json({
+                return res.status(
+                    403
+                ).json({
 
                     success:
                         false,
@@ -298,15 +381,19 @@ app.post(
 
             }
 
+
             const passwordCorrect =
                 await bcrypt.compare(
                     password,
                     admin.password_hash
                 );
 
+
             if (!passwordCorrect) {
 
-                return res.status(401).json({
+                return res.status(
+                    401
+                ).json({
 
                     success:
                         false,
@@ -318,8 +405,10 @@ app.post(
 
             }
 
+
             const token =
                 jwt.sign(
+
                     {
                         id:
                             admin.id,
@@ -334,18 +423,24 @@ app.post(
                         expiresIn:
                             "8h"
                     }
+
                 );
+
 
             await supabase
                 .from("admins")
                 .update({
+
                     last_login_at:
-                        new Date().toISOString()
+                        new Date()
+                            .toISOString()
+
                 })
                 .eq(
                     "id",
                     admin.id
                 );
+
 
             return res.json({
 
@@ -375,11 +470,15 @@ app.post(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -430,6 +529,8 @@ app.get(
 
 /*
 GET ALL PERSONNEL
+
+GET /api/personnel
 */
 
 app.get(
@@ -445,31 +546,36 @@ app.get(
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .select("*")
-                .eq(
-                    "is_active",
-                    true
-                )
-                .order(
-                    "sort_order",
-                    {
-                        ascending:
-                            true
-                    }
-                )
-                .order(
-                    "created_at",
-                    {
-                        ascending:
-                            false
-                    }
-                );
+            } =
+                await supabase
+                    .from("personnel")
+                    .select("*")
+                    .eq(
+                        "is_active",
+                        true
+                    )
+                    .order(
+                        "sort_order",
+                        {
+                            ascending:
+                                true
+                        }
+                    )
+                    .order(
+                        "created_at",
+                        {
+                            ascending:
+                                false
+                        }
+                    );
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             return res.json({
 
@@ -480,11 +586,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -500,27 +610,22 @@ app.get(
 );
 
 
-/*
-GET PERSONNEL BY SLUG
+/* =====================================================
+   GET PERSONNEL BY SLUG
+===================================================== */
 
+/*
 ตัวอย่าง:
 
 GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
 
-ต้องอยู่ก่อน:
+สำคัญ:
+Route นี้ต้องอยู่ก่อน
 
 GET /api/personnel/:id
-*/
-/*
-GET PERSONNEL BY SLUG
 
-ตัวอย่าง:
-
-GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
-
-ต้องอยู่ก่อน:
-
-GET /api/personnel/:id
+เพราะไม่อย่างนั้น Express อาจมองคำว่า "slug"
+เป็นค่า id
 */
 
 app.get(
@@ -536,33 +641,54 @@ app.get(
             const rawSlug =
                 req.params.slug;
 
+
             const slug =
                 decodeURIComponent(
-                    Array.isArray(rawSlug)
+
+                    Array.isArray(
+                        rawSlug
+                    )
                         ? rawSlug[0]
                         : rawSlug
+
                 ).trim();
 
+
             console.log(
-                "GET PERSONNEL BY SLUG:",
+                "================================"
+            );
+
+            console.log(
+                "GET PERSONNEL BY SLUG"
+            );
+
+            console.log(
+                "Slug:",
                 slug
             );
+
+            console.log(
+                "================================"
+            );
+
 
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .select("*")
-                .eq(
-                    "slug",
-                    slug
-                )
-                .eq(
-                    "is_active",
-                    true
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("personnel")
+                    .select("*")
+                    .eq(
+                        "slug",
+                        slug
+                    )
+                    .eq(
+                        "is_active",
+                        true
+                    )
+                    .maybeSingle();
+
 
             if (error) {
 
@@ -571,7 +697,10 @@ app.get(
                     error
                 );
 
-                return res.status(500).json({
+
+                return res.status(
+                    500
+                ).json({
 
                     success:
                         false,
@@ -586,6 +715,7 @@ app.get(
 
             }
 
+
             if (!data) {
 
                 console.log(
@@ -593,7 +723,10 @@ app.get(
                     slug
                 );
 
-                return res.status(404).json({
+
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -605,6 +738,13 @@ app.get(
 
             }
 
+
+            console.log(
+                "พบ personnel:",
+                data.id
+            );
+
+
             return res.json({
 
                 success:
@@ -614,6 +754,7 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(
@@ -621,7 +762,10 @@ app.get(
                 error
             );
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -635,8 +779,12 @@ app.get(
 
     }
 );
+
+
 /*
 GET PERSONNEL BY ID
+
+ต้องอยู่หลัง /slug/:slug
 */
 
 app.get(
@@ -654,25 +802,33 @@ app.get(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("personnel")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -684,6 +840,7 @@ app.get(
 
             }
 
+
             return res.json({
 
                 success:
@@ -693,11 +850,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -713,9 +874,9 @@ app.get(
 );
 
 
-/*
-CREATE PERSONNEL
-*/
+/* =====================================================
+   CREATE PERSONNEL
+===================================================== */
 
 app.post(
     "/api/personnel",
@@ -734,9 +895,11 @@ app.post(
             const body =
                 req.body;
 
+
             const fullName =
                 `${body.first_name || ""} ${body.last_name || ""}`
                     .trim();
+
 
             const slug =
                 makeSlug(
@@ -744,14 +907,21 @@ app.post(
                     body.email ||
                     crypto.randomUUID()
                 )
-                + "-"
-                + Date.now();
+                +
+                "-"
+                +
+                Date.now();
+
 
             let imagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             let imageUrl:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -761,92 +931,100 @@ app.post(
                         "personnel"
                     );
 
+
                 imagePath =
                     uploaded.path;
+
 
                 imageUrl =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .insert({
+            } =
+                await supabase
+                    .from("personnel")
+                    .insert({
 
-                    slug,
+                        slug,
 
-                    prefix:
-                        body.prefix ||
-                        null,
+                        prefix:
+                            body.prefix ||
+                            null,
 
-                    first_name:
-                        body.first_name ||
-                        null,
+                        first_name:
+                            body.first_name ||
+                            null,
 
-                    last_name:
-                        body.last_name ||
-                        null,
+                        last_name:
+                            body.last_name ||
+                            null,
 
-                    position:
-                        body.position ||
-                        "อาจารย์",
+                        position:
+                            body.position ||
+                            "อาจารย์",
 
-                    department:
-                        body.department ||
-                        null,
+                        department:
+                            body.department ||
+                            null,
 
-                    phone:
-                        body.phone ||
-                        null,
+                        phone:
+                            body.phone ||
+                            null,
 
-                    email:
-                        body.email ||
-                        null,
+                        email:
+                            body.email ||
+                            null,
 
-                    appointment_enabled:
-                        body.appointment_enabled === "true" ||
-                        body.appointment_enabled === true,
+                        appointment_enabled:
+                            body.appointment_enabled ===
+                                "true" ||
+                            body.appointment_enabled ===
+                                true,
 
-                    appointment_url:
-                        body.appointment_url ||
-                        null,
+                        appointment_url:
+                            body.appointment_url ||
+                            null,
 
-                    scopus_url:
-                        body.scopus_url ||
-                        null,
+                        scopus_url:
+                            body.scopus_url ||
+                            null,
 
-                    profile_image_path:
-                        imagePath,
+                        profile_image_path:
+                            imagePath,
 
-                    profile_image_url:
-                        imageUrl,
+                        profile_image_url:
+                            imageUrl,
 
-                    education:
-                        body.education ||
-                        null,
+                        education:
+                            body.education ||
+                            null,
 
-                    expertise:
-                        body.expertise ||
-                        null,
+                        expertise:
+                            body.expertise ||
+                            null,
 
-                    biography:
-                        body.biography ||
-                        null,
+                        biography:
+                            body.biography ||
+                            null,
 
-                    is_active:
-                        body.is_active !== "false",
+                        is_active:
+                            body.is_active !==
+                            "false",
 
-                    sort_order:
-                        Number(
-                            body.sort_order
-                        ) || 0
+                        sort_order:
+                            Number(
+                                body.sort_order
+                            ) || 0
 
-                })
-                .select()
-                .single();
+                    })
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -859,9 +1037,13 @@ app.post(
                 }
 
                 throw error;
+
             }
 
-            return res.status(201).json({
+
+            return res.status(
+                201
+            ).json({
 
                 success:
                     true,
@@ -873,11 +1055,15 @@ app.post(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -893,9 +1079,9 @@ app.post(
 );
 
 
-/*
-UPDATE PERSONNEL
-*/
+/* =====================================================
+   UPDATE PERSONNEL
+===================================================== */
 
 app.put(
     "/api/personnel/:id",
@@ -916,25 +1102,33 @@ app.put(
                     req.params.id
                 );
 
+
             const {
                 data: oldData,
                 error: findError
-            } = await supabase
-                .from("personnel")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("personnel")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (findError) {
+
                 throw findError;
+
             }
+
 
             if (!oldData) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -946,11 +1140,15 @@ app.put(
 
             }
 
+
             const body =
                 req.body;
 
+
             const updateData:
-                Record<string, any> = {};
+                Record<string, any> =
+                {};
+
 
             const fields = [
 
@@ -969,6 +1167,7 @@ app.put(
 
             ];
 
+
             for (
                 const field of fields
             ) {
@@ -985,16 +1184,20 @@ app.put(
 
             }
 
+
             if (
                 body.appointment_enabled !==
                 undefined
             ) {
 
                 updateData.appointment_enabled =
-                    body.appointment_enabled === "true" ||
-                    body.appointment_enabled === true;
+                    body.appointment_enabled ===
+                        "true" ||
+                    body.appointment_enabled ===
+                        true;
 
             }
+
 
             if (
                 body.is_active !==
@@ -1002,9 +1205,11 @@ app.put(
             ) {
 
                 updateData.is_active =
-                    body.is_active !== "false";
+                    body.is_active !==
+                    "false";
 
             }
+
 
             if (
                 body.sort_order !==
@@ -1018,8 +1223,11 @@ app.put(
 
             }
 
+
             let newImagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -1029,31 +1237,37 @@ app.put(
                         "personnel"
                     );
 
+
                 newImagePath =
                     uploaded.path;
 
+
                 updateData.profile_image_path =
                     uploaded.path;
+
 
                 updateData.profile_image_url =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .update(
-                    updateData
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .select()
-                .single();
+            } =
+                await supabase
+                    .from("personnel")
+                    .update(
+                        updateData
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -1066,7 +1280,9 @@ app.put(
                 }
 
                 throw error;
+
             }
+
 
             if (
                 newImagePath &&
@@ -1078,6 +1294,7 @@ app.put(
                 );
 
             }
+
 
             return res.json({
 
@@ -1091,11 +1308,15 @@ app.put(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1111,9 +1332,9 @@ app.put(
 );
 
 
-/*
-DELETE PERSONNEL
-*/
+/* =====================================================
+   DELETE PERSONNEL
+===================================================== */
 
 app.delete(
     "/api/personnel/:id",
@@ -1132,27 +1353,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .select(
-                    "profile_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("personnel")
+                    .select(
+                        "profile_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1164,23 +1393,30 @@ app.delete(
 
             }
 
+
             const {
                 error: deleteError
-            } = await supabase
-                .from("personnel")
-                .delete()
-                .eq(
-                    "id",
-                    id
-                );
+            } =
+                await supabase
+                    .from("personnel")
+                    .delete()
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (deleteError) {
+
                 throw deleteError;
+
             }
+
 
             await deleteStorageFile(
                 data.profile_image_path
             );
+
 
             return res.json({
 
@@ -1192,11 +1428,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1212,9 +1452,9 @@ app.delete(
 );
 
 
-/*
-DELETE PERSONNEL IMAGE
-*/
+/* =====================================================
+   DELETE PERSONNEL IMAGE
+===================================================== */
 
 app.delete(
     "/api/personnel/:id/image",
@@ -1233,27 +1473,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("personnel")
-                .select(
-                    "profile_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("personnel")
+                    .select(
+                        "profile_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1265,31 +1513,38 @@ app.delete(
 
             }
 
+
             await deleteStorageFile(
                 data.profile_image_path
             );
 
+
             const {
                 error: updateError
-            } = await supabase
-                .from("personnel")
-                .update({
+            } =
+                await supabase
+                    .from("personnel")
+                    .update({
 
-                    profile_image_path:
-                        null,
+                        profile_image_path:
+                            null,
 
-                    profile_image_url:
-                        null
+                        profile_image_url:
+                            null
 
-                })
-                .eq(
-                    "id",
-                    id
-                );
+                    })
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (updateError) {
+
                 throw updateError;
+
             }
+
 
             return res.json({
 
@@ -1301,11 +1556,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1343,24 +1602,29 @@ app.get(
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .select("*")
-                .eq(
-                    "status",
-                    "published"
-                )
-                .order(
-                    "activity_date",
-                    {
-                        ascending:
-                            false
-                    }
-                );
+            } =
+                await supabase
+                    .from("activities")
+                    .select("*")
+                    .eq(
+                        "status",
+                        "published"
+                    )
+                    .order(
+                        "activity_date",
+                        {
+                            ascending:
+                                false
+                        }
+                    );
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             return res.json({
 
@@ -1371,11 +1635,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1410,25 +1678,33 @@ app.get(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("activities")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1440,6 +1716,7 @@ app.get(
 
             }
 
+
             return res.json({
 
                 success:
@@ -1449,11 +1726,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1490,19 +1771,27 @@ app.post(
             const body =
                 req.body;
 
+
             const slug =
                 makeSlug(
                     body.title ||
                     "activity"
                 )
-                + "-"
-                + Date.now();
+                +
+                "-"
+                +
+                Date.now();
+
 
             let imagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             let imageUrl:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -1512,56 +1801,61 @@ app.post(
                         "activities"
                     );
 
+
                 imagePath =
                     uploaded.path;
+
 
                 imageUrl =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .insert({
+            } =
+                await supabase
+                    .from("activities")
+                    .insert({
 
-                    slug,
+                        slug,
 
-                    activity_date:
-                        body.activity_date ||
-                        null,
+                        activity_date:
+                            body.activity_date ||
+                            null,
 
-                    activity_type:
-                        body.activity_type ||
-                        null,
+                        activity_type:
+                            body.activity_type ||
+                            null,
 
-                    title:
-                        body.title ||
-                        null,
+                        title:
+                            body.title ||
+                            null,
 
-                    short_description:
-                        body.short_description ||
-                        null,
+                        short_description:
+                            body.short_description ||
+                            null,
 
-                    description:
-                        body.description ||
-                        null,
+                        description:
+                            body.description ||
+                            null,
 
-                    cover_image_path:
-                        imagePath,
+                        cover_image_path:
+                            imagePath,
 
-                    cover_image_url:
-                        imageUrl,
+                        cover_image_url:
+                            imageUrl,
 
-                    status:
-                        body.status ||
-                        "published"
+                        status:
+                            body.status ||
+                            "published"
 
-                })
-                .select()
-                .single();
+                    })
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -1574,9 +1868,13 @@ app.post(
                 }
 
                 throw error;
+
             }
 
-            return res.status(201).json({
+
+            return res.status(
+                201
+            ).json({
 
                 success:
                     true,
@@ -1588,11 +1886,15 @@ app.post(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1631,25 +1933,33 @@ app.put(
                     req.params.id
                 );
 
+
             const {
                 data: oldData,
                 error: findError
-            } = await supabase
-                .from("activities")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("activities")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (findError) {
+
                 throw findError;
+
             }
+
 
             if (!oldData) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1661,11 +1971,15 @@ app.put(
 
             }
 
+
             const body =
                 req.body;
 
+
             const updateData:
-                Record<string, any> = {};
+                Record<string, any> =
+                {};
+
 
             const fields = [
 
@@ -1677,6 +1991,7 @@ app.put(
                 "status"
 
             ];
+
 
             for (
                 const field of fields
@@ -1694,8 +2009,11 @@ app.put(
 
             }
 
+
             let newImagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -1705,31 +2023,37 @@ app.put(
                         "activities"
                     );
 
+
                 newImagePath =
                     uploaded.path;
 
+
                 updateData.cover_image_path =
                     uploaded.path;
+
 
                 updateData.cover_image_url =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .update(
-                    updateData
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .select()
-                .single();
+            } =
+                await supabase
+                    .from("activities")
+                    .update(
+                        updateData
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -1742,7 +2066,9 @@ app.put(
                 }
 
                 throw error;
+
             }
+
 
             if (
                 newImagePath &&
@@ -1754,6 +2080,7 @@ app.put(
                 );
 
             }
+
 
             return res.json({
 
@@ -1767,11 +2094,15 @@ app.put(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1808,27 +2139,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .select(
-                    "cover_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("activities")
+                    .select(
+                        "cover_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1840,23 +2179,30 @@ app.delete(
 
             }
 
+
             const {
                 error: deleteError
-            } = await supabase
-                .from("activities")
-                .delete()
-                .eq(
-                    "id",
-                    id
-                );
+            } =
+                await supabase
+                    .from("activities")
+                    .delete()
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (deleteError) {
+
                 throw deleteError;
+
             }
+
 
             await deleteStorageFile(
                 data.cover_image_path
             );
+
 
             return res.json({
 
@@ -1868,11 +2214,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -1909,27 +2259,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("activities")
-                .select(
-                    "cover_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("activities")
+                    .select(
+                        "cover_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -1941,31 +2299,38 @@ app.delete(
 
             }
 
+
             await deleteStorageFile(
                 data.cover_image_path
             );
 
+
             const {
                 error: updateError
-            } = await supabase
-                .from("activities")
-                .update({
+            } =
+                await supabase
+                    .from("activities")
+                    .update({
 
-                    cover_image_path:
-                        null,
+                        cover_image_path:
+                            null,
 
-                    cover_image_url:
-                        null
+                        cover_image_url:
+                            null
 
-                })
-                .eq(
-                    "id",
-                    id
-                );
+                    })
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (updateError) {
+
                 throw updateError;
+
             }
+
 
             return res.json({
 
@@ -1977,11 +2342,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2019,24 +2388,29 @@ app.get(
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .select("*")
-                .eq(
-                    "status",
-                    "published"
-                )
-                .order(
-                    "news_date",
-                    {
-                        ascending:
-                            false
-                    }
-                );
+            } =
+                await supabase
+                    .from("news")
+                    .select("*")
+                    .eq(
+                        "status",
+                        "published"
+                    )
+                    .order(
+                        "news_date",
+                        {
+                            ascending:
+                                false
+                        }
+                    );
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             return res.json({
 
@@ -2047,11 +2421,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2086,25 +2464,33 @@ app.get(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("news")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -2116,6 +2502,7 @@ app.get(
 
             }
 
+
             return res.json({
 
                 success:
@@ -2125,11 +2512,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2166,19 +2557,27 @@ app.post(
             const body =
                 req.body;
 
+
             const slug =
                 makeSlug(
                     body.title ||
                     "news"
                 )
-                + "-"
-                + Date.now();
+                +
+                "-"
+                +
+                Date.now();
+
 
             let imagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             let imageUrl:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -2188,56 +2587,61 @@ app.post(
                         "news"
                     );
 
+
                 imagePath =
                     uploaded.path;
+
 
                 imageUrl =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .insert({
+            } =
+                await supabase
+                    .from("news")
+                    .insert({
 
-                    slug,
+                        slug,
 
-                    news_date:
-                        body.news_date ||
-                        null,
+                        news_date:
+                            body.news_date ||
+                            null,
 
-                    category:
-                        body.category ||
-                        null,
+                        category:
+                            body.category ||
+                            null,
 
-                    title:
-                        body.title ||
-                        null,
+                        title:
+                            body.title ||
+                            null,
 
-                    short_description:
-                        body.short_description ||
-                        null,
+                        short_description:
+                            body.short_description ||
+                            null,
 
-                    description:
-                        body.description ||
-                        null,
+                        description:
+                            body.description ||
+                            null,
 
-                    cover_image_path:
-                        imagePath,
+                        cover_image_path:
+                            imagePath,
 
-                    cover_image_url:
-                        imageUrl,
+                        cover_image_url:
+                            imageUrl,
 
-                    status:
-                        body.status ||
-                        "published"
+                        status:
+                            body.status ||
+                            "published"
 
-                })
-                .select()
-                .single();
+                    })
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -2250,9 +2654,13 @@ app.post(
                 }
 
                 throw error;
+
             }
 
-            return res.status(201).json({
+
+            return res.status(
+                201
+            ).json({
 
                 success:
                     true,
@@ -2264,11 +2672,15 @@ app.post(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2307,25 +2719,33 @@ app.put(
                     req.params.id
                 );
 
+
             const {
                 data: oldData,
                 error: findError
-            } = await supabase
-                .from("news")
-                .select("*")
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("news")
+                    .select("*")
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (findError) {
+
                 throw findError;
+
             }
+
 
             if (!oldData) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -2337,11 +2757,15 @@ app.put(
 
             }
 
+
             const body =
                 req.body;
 
+
             const updateData:
-                Record<string, any> = {};
+                Record<string, any> =
+                {};
+
 
             const fields = [
 
@@ -2353,6 +2777,7 @@ app.put(
                 "status"
 
             ];
+
 
             for (
                 const field of fields
@@ -2370,8 +2795,11 @@ app.put(
 
             }
 
+
             let newImagePath:
-                string | null = null;
+                string | null =
+                null;
+
 
             if (req.file) {
 
@@ -2381,31 +2809,37 @@ app.put(
                         "news"
                     );
 
+
                 newImagePath =
                     uploaded.path;
 
+
                 updateData.cover_image_path =
                     uploaded.path;
+
 
                 updateData.cover_image_url =
                     uploaded.url;
 
             }
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .update(
-                    updateData
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .select()
-                .single();
+            } =
+                await supabase
+                    .from("news")
+                    .update(
+                        updateData
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .select()
+                    .single();
+
 
             if (error) {
 
@@ -2418,7 +2852,9 @@ app.put(
                 }
 
                 throw error;
+
             }
+
 
             if (
                 newImagePath &&
@@ -2430,6 +2866,7 @@ app.put(
                 );
 
             }
+
 
             return res.json({
 
@@ -2443,11 +2880,15 @@ app.put(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2484,27 +2925,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .select(
-                    "cover_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("news")
+                    .select(
+                        "cover_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -2516,23 +2965,30 @@ app.delete(
 
             }
 
+
             const {
                 error: deleteError
-            } = await supabase
-                .from("news")
-                .delete()
-                .eq(
-                    "id",
-                    id
-                );
+            } =
+                await supabase
+                    .from("news")
+                    .delete()
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (deleteError) {
+
                 throw deleteError;
+
             }
+
 
             await deleteStorageFile(
                 data.cover_image_path
             );
+
 
             return res.json({
 
@@ -2544,11 +3000,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2585,27 +3045,35 @@ app.delete(
                     req.params.id
                 );
 
+
             const {
                 data,
                 error
-            } = await supabase
-                .from("news")
-                .select(
-                    "cover_image_path"
-                )
-                .eq(
-                    "id",
-                    id
-                )
-                .maybeSingle();
+            } =
+                await supabase
+                    .from("news")
+                    .select(
+                        "cover_image_path"
+                    )
+                    .eq(
+                        "id",
+                        id
+                    )
+                    .maybeSingle();
+
 
             if (error) {
+
                 throw error;
+
             }
+
 
             if (!data) {
 
-                return res.status(404).json({
+                return res.status(
+                    404
+                ).json({
 
                     success:
                         false,
@@ -2617,31 +3085,38 @@ app.delete(
 
             }
 
+
             await deleteStorageFile(
                 data.cover_image_path
             );
 
+
             const {
                 error: updateError
-            } = await supabase
-                .from("news")
-                .update({
+            } =
+                await supabase
+                    .from("news")
+                    .update({
 
-                    cover_image_path:
-                        null,
+                        cover_image_path:
+                            null,
 
-                    cover_image_url:
-                        null
+                        cover_image_url:
+                            null
 
-                })
-                .eq(
-                    "id",
-                    id
-                );
+                    })
+                    .eq(
+                        "id",
+                        id
+                    );
+
 
             if (updateError) {
+
                 throw updateError;
+
             }
+
 
             return res.json({
 
@@ -2653,11 +3128,15 @@ app.delete(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2690,12 +3169,14 @@ app.get(
             const {
                 data,
                 error
-            } = await supabase
-                .from("admins")
-                .select(
-                    "id, username, is_active"
-                )
-                .limit(5);
+            } =
+                await supabase
+                    .from("admins")
+                    .select(
+                        "id, username, is_active"
+                    )
+                    .limit(5);
+
 
             if (error) {
 
@@ -2704,7 +3185,10 @@ app.get(
                     error
                 );
 
-                return res.status(500).json({
+
+                return res.status(
+                    500
+                ).json({
 
                     success:
                         false,
@@ -2722,6 +3206,7 @@ app.get(
 
             }
 
+
             return res.json({
 
                 success:
@@ -2737,11 +3222,15 @@ app.get(
 
             });
 
+
         } catch (error) {
 
             console.error(error);
 
-            return res.status(500).json({
+
+            return res.status(
+                500
+            ).json({
 
                 success:
                     false,
@@ -2765,12 +3254,15 @@ app.get(
 ===================================================== */
 
 app.use(
+
     (
         req: Request,
         res: Response
     ) => {
 
-        return res.status(404).json({
+        return res.status(
+            404
+        ).json({
 
             success:
                 false,
@@ -2784,6 +3276,7 @@ app.use(
         });
 
     }
+
 );
 
 
@@ -2792,6 +3285,7 @@ app.use(
 ===================================================== */
 
 app.listen(
+
     PORT,
 
     () => {
@@ -2819,10 +3313,15 @@ app.listen(
         );
 
         console.log(
+            " Personnel Slug : GET /api/personnel/slug/:slug"
+        );
+
+        console.log(
             "======================================"
         );
 
         console.log("");
 
     }
+
 );
