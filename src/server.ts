@@ -511,65 +511,130 @@ GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
 
 GET /api/personnel/:id
 */
+/*
+GET PERSONNEL BY SLUG
 
-pp.get(
-  "/api/personnel/slug/:slug",
-  async (req: Request, res: Response) => {
-    try {
-      const rawSlug = req.params.slug;
+ตัวอย่าง:
 
-      const slug = decodeURIComponent(
-        Array.isArray(rawSlug)
-          ? rawSlug[0]
-          : rawSlug
-      ).trim();
+GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
 
-      const { data, error } = await supabase
-        .from("personnel")
-        .select("*")
-        .eq("slug", slug)
-        .eq("is_active", true)
-        .maybeSingle();
+ต้องอยู่ก่อน:
 
-      if (error) {
-        console.error(
-          "Get personnel by slug error:",
-          error
-        );
+GET /api/personnel/:id
+*/
 
-        return res.status(500).json({
-          success: false,
-          message: "ไม่สามารถโหลดข้อมูลบุคลากรได้",
-          error: error.message,
-        });
-      }
+app.get(
+    "/api/personnel/slug/:slug",
 
-      if (!data) {
-        return res.status(404).json({
-          success: false,
-          message: "ไม่พบบุคลากร",
-        });
-      }
+    async (
+        req: Request,
+        res: Response
+    ) => {
 
-      return res.json({
-        success: true,
-        data,
-      });
-    } catch (error) {
-      console.error(
-        "Get personnel by slug error:",
-        error
-      );
+        try {
 
-      return res.status(500).json({
-        success: false,
-        message: "เกิดข้อผิดพลาดในการโหลดข้อมูล",
-      });
+            const rawSlug =
+                req.params.slug;
+
+            const slug =
+                decodeURIComponent(
+                    Array.isArray(rawSlug)
+                        ? rawSlug[0]
+                        : rawSlug
+                ).trim();
+
+            console.log(
+                "GET PERSONNEL BY SLUG:",
+                slug
+            );
+
+            const {
+                data,
+                error
+            } = await supabase
+                .from("personnel")
+                .select("*")
+                .eq(
+                    "slug",
+                    slug
+                )
+                .eq(
+                    "is_active",
+                    true
+                )
+                .maybeSingle();
+
+            if (error) {
+
+                console.error(
+                    "Get personnel by slug error:",
+                    error
+                );
+
+                return res.status(500).json({
+
+                    success:
+                        false,
+
+                    message:
+                        "ไม่สามารถโหลดข้อมูลบุคลากรได้",
+
+                    error:
+                        error.message
+
+                });
+
+            }
+
+            if (!data) {
+
+                console.log(
+                    "ไม่พบ personnel slug:",
+                    slug
+                );
+
+                return res.status(404).json({
+
+                    success:
+                        false,
+
+                    message:
+                        "ไม่พบบุคลากร"
+
+                });
+
+            }
+
+            return res.json({
+
+                success:
+                    true,
+
+                data
+
+            });
+
+        } catch (error) {
+
+            console.error(
+                "Get personnel by slug error:",
+                error
+            );
+
+            return res.status(500).json({
+
+                success:
+                    false,
+
+                message:
+                    "เกิดข้อผิดพลาดในการโหลดข้อมูล"
+
+            });
+
+        }
+
     }
-  }
 );
-
-
 /*
 GET PERSONNEL BY ID
 */
