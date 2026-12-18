@@ -11,6 +11,7 @@ import multer from "multer";
 import crypto from "crypto";
 
 import { supabase, STORAGE_BUCKET } from "./supabase.js";
+
 import {
     authMiddleware,
     AuthRequest
@@ -40,7 +41,9 @@ app.use(
 );
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({
+    extended: true
+}));
 
 
 /* =====================================================
@@ -66,7 +69,10 @@ function makeSlug(text: string) {
         .trim()
         .toLowerCase()
         .replace(/\s+/g, "-")
-        .replace(/[^\u0E00-\u0E7Fa-zA-Z0-9-]/g, "")
+        .replace(
+            /[^\u0E00-\u0E7Fa-zA-Z0-9-]/g,
+            ""
+        )
         .replace(/-+/g, "-");
 }
 
@@ -83,7 +89,9 @@ function getExtension(filename: string) {
 }
 
 
-function getPublicUrl(path: string | null) {
+function getPublicUrl(
+    path: string | null
+) {
 
     if (!path) {
         return null;
@@ -108,9 +116,10 @@ async function uploadImage(
     folder: string
 ) {
 
-    const extension = getExtension(
-        file.originalname
-    );
+    const extension =
+        getExtension(
+            file.originalname
+        );
 
     const filename =
         `${crypto.randomUUID()}.${extension}`;
@@ -126,8 +135,11 @@ async function uploadImage(
             filePath,
             file.buffer,
             {
-                contentType: file.mimetype,
-                upsert: false
+                contentType:
+                    file.mimetype,
+
+                upsert:
+                    false
             }
         );
 
@@ -179,11 +191,15 @@ async function deleteStorageFile(
 
 app.get(
     "/",
-    (req: Request, res: Response) => {
+    (
+        req: Request,
+        res: Response
+    ) => {
 
         return res.json({
 
-            success: true,
+            success:
+                true,
 
             message:
                 "ADS API is running",
@@ -221,11 +237,15 @@ app.post(
                 password
             } = req.body;
 
-            if (!username || !password) {
+            if (
+                !username ||
+                !password
+            ) {
 
                 return res.status(400).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "กรุณากรอก username และ password"
@@ -240,7 +260,10 @@ app.post(
             } = await supabase
                 .from("admins")
                 .select("*")
-                .eq("username", username)
+                .eq(
+                    "username",
+                    username
+                )
                 .maybeSingle();
 
             if (error) {
@@ -251,7 +274,8 @@ app.post(
 
                 return res.status(401).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "Username หรือ Password ไม่ถูกต้อง"
@@ -264,7 +288,8 @@ app.post(
 
                 return res.status(403).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "บัญชีนี้ถูกปิดใช้งาน"
@@ -283,7 +308,8 @@ app.post(
 
                 return res.status(401).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "Username หรือ Password ไม่ถูกต้อง"
@@ -295,12 +321,18 @@ app.post(
             const token =
                 jwt.sign(
                     {
-                        id: admin.id,
-                        username: admin.username
+                        id:
+                            admin.id,
+
+                        username:
+                            admin.username
                     },
+
                     JWT_SECRET,
+
                     {
-                        expiresIn: "8h"
+                        expiresIn:
+                            "8h"
                     }
                 );
 
@@ -317,7 +349,8 @@ app.post(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "เข้าสู่ระบบสำเร็จ",
@@ -348,7 +381,8 @@ app.post(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "เกิดข้อผิดพลาดในการเข้าสู่ระบบ"
@@ -377,7 +411,8 @@ app.get(
 
         return res.json({
 
-            success: true,
+            success:
+                true,
 
             admin:
                 req.admin
@@ -420,13 +455,15 @@ app.get(
                 .order(
                     "sort_order",
                     {
-                        ascending: true
+                        ascending:
+                            true
                     }
                 )
                 .order(
                     "created_at",
                     {
-                        ascending: false
+                        ascending:
+                            false
                     }
                 );
 
@@ -436,7 +473,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -448,7 +486,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลบุคลากรได้"
@@ -468,8 +507,9 @@ GET PERSONNEL BY SLUG
 
 GET /api/personnel/slug/ทดสอบ-ทดสอบ-1797326972178
 
-สำคัญ:
-ต้องอยู่ก่อน /api/personnel/:id
+ต้องอยู่ก่อน:
+
+GET /api/personnel/:id
 */
 
 app.get(
@@ -482,16 +522,26 @@ app.get(
 
         try {
 
+            /*
+             * สำคัญ:
+             * Express TypeScript อาจมอง
+             * req.params.slug เป็น string | string[]
+             *
+             * จึงใช้ String() ก่อน
+             */
             const slug =
                 decodeURIComponent(
-                    req.params.slug
+                    String(
+                        req.params.slug
+                    )
                 ).trim();
 
             if (!slug) {
 
                 return res.status(400).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบ slug"
@@ -524,7 +574,8 @@ app.get(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบบุคลากร"
@@ -535,7 +586,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -550,7 +602,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลบุคลากรได้"
@@ -577,6 +630,11 @@ app.get(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -585,7 +643,7 @@ app.get(
                 .select("*")
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -597,7 +655,8 @@ app.get(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบบุคลากร"
@@ -608,7 +667,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -620,7 +680,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลบุคลากรได้"
@@ -760,8 +821,9 @@ app.post(
                         body.is_active !== "false",
 
                     sort_order:
-                        Number(body.sort_order) ||
-                        0
+                        Number(
+                            body.sort_order
+                        ) || 0
 
                 })
                 .select()
@@ -782,7 +844,8 @@ app.post(
 
             return res.status(201).json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "เพิ่มบุคลากรสำเร็จ",
@@ -797,7 +860,8 @@ app.post(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "เพิ่มบุคลากรไม่สำเร็จ"
@@ -829,7 +893,9 @@ app.put(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data: oldData,
@@ -851,7 +917,8 @@ app.put(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบบุคลากร"
@@ -883,7 +950,9 @@ app.put(
 
             ];
 
-            for (const field of fields) {
+            for (
+                const field of fields
+            ) {
 
                 if (
                     body[field] !==
@@ -924,8 +993,9 @@ app.put(
             ) {
 
                 updateData.sort_order =
-                    Number(body.sort_order) ||
-                    0;
+                    Number(
+                        body.sort_order
+                    ) || 0;
 
             }
 
@@ -956,7 +1026,9 @@ app.put(
                 error
             } = await supabase
                 .from("personnel")
-                .update(updateData)
+                .update(
+                    updateData
+                )
                 .eq(
                     "id",
                     id
@@ -990,7 +1062,8 @@ app.put(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "แก้ไขบุคลากรสำเร็จ",
@@ -1005,7 +1078,8 @@ app.put(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "แก้ไขบุคลากรไม่สำเร็จ"
@@ -1035,7 +1109,9 @@ app.delete(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data,
@@ -1059,7 +1135,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบบุคลากร"
@@ -1088,7 +1165,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบบุคลากรสำเร็จ"
@@ -1101,7 +1179,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบบุคลากรไม่สำเร็จ"
@@ -1130,6 +1209,11 @@ app.delete(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -1140,7 +1224,7 @@ app.delete(
                 )
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -1152,7 +1236,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบบุคลากร"
@@ -1180,7 +1265,7 @@ app.delete(
                 })
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 );
 
             if (updateError) {
@@ -1189,7 +1274,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบรูปบุคลากรสำเร็จ"
@@ -1202,7 +1288,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบรูปไม่สำเร็จ"
@@ -1247,7 +1334,8 @@ app.get(
                 .order(
                     "activity_date",
                     {
-                        ascending: false
+                        ascending:
+                            false
                     }
                 );
 
@@ -1257,7 +1345,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -1269,7 +1358,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลกิจกรรมได้"
@@ -1296,6 +1386,11 @@ app.get(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -1304,7 +1399,7 @@ app.get(
                 .select("*")
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -1316,7 +1411,8 @@ app.get(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบกิจกรรม"
@@ -1327,7 +1423,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -1339,7 +1436,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลกิจกรรมได้"
@@ -1461,7 +1559,8 @@ app.post(
 
             return res.status(201).json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "เพิ่มกิจกรรมสำเร็จ",
@@ -1476,7 +1575,8 @@ app.post(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "เพิ่มกิจกรรมไม่สำเร็จ"
@@ -1508,7 +1608,9 @@ app.put(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data: oldData,
@@ -1530,7 +1632,8 @@ app.put(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบกิจกรรม"
@@ -1556,7 +1659,9 @@ app.put(
 
             ];
 
-            for (const field of fields) {
+            for (
+                const field of fields
+            ) {
 
                 if (
                     body[field] !==
@@ -1597,7 +1702,9 @@ app.put(
                 error
             } = await supabase
                 .from("activities")
-                .update(updateData)
+                .update(
+                    updateData
+                )
                 .eq(
                     "id",
                     id
@@ -1631,7 +1738,8 @@ app.put(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "แก้ไขกิจกรรมสำเร็จ",
@@ -1646,7 +1754,8 @@ app.put(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "แก้ไขกิจกรรมไม่สำเร็จ"
@@ -1676,7 +1785,9 @@ app.delete(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data,
@@ -1700,7 +1811,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบกิจกรรม"
@@ -1729,7 +1841,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบกิจกรรมสำเร็จ"
@@ -1742,7 +1855,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบกิจกรรมไม่สำเร็จ"
@@ -1771,6 +1885,11 @@ app.delete(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -1781,7 +1900,7 @@ app.delete(
                 )
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -1793,7 +1912,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบกิจกรรม"
@@ -1821,7 +1941,7 @@ app.delete(
                 })
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 );
 
             if (updateError) {
@@ -1830,7 +1950,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบรูปกิจกรรมสำเร็จ"
@@ -1843,7 +1964,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบรูปไม่สำเร็จ"
@@ -1888,7 +2010,8 @@ app.get(
                 .order(
                     "news_date",
                     {
-                        ascending: false
+                        ascending:
+                            false
                     }
                 );
 
@@ -1898,7 +2021,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -1910,7 +2034,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลข่าวสารได้"
@@ -1937,6 +2062,11 @@ app.get(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -1945,7 +2075,7 @@ app.get(
                 .select("*")
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -1957,7 +2087,8 @@ app.get(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบข่าวสาร"
@@ -1968,7 +2099,8 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 data
 
@@ -1980,7 +2112,8 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ไม่สามารถดึงข้อมูลข่าวสารได้"
@@ -2102,7 +2235,8 @@ app.post(
 
             return res.status(201).json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "เพิ่มข่าวสารสำเร็จ",
@@ -2117,7 +2251,8 @@ app.post(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "เพิ่มข่าวสารไม่สำเร็จ"
@@ -2149,7 +2284,9 @@ app.put(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data: oldData,
@@ -2171,7 +2308,8 @@ app.put(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบข่าวสาร"
@@ -2197,7 +2335,9 @@ app.put(
 
             ];
 
-            for (const field of fields) {
+            for (
+                const field of fields
+            ) {
 
                 if (
                     body[field] !==
@@ -2238,7 +2378,9 @@ app.put(
                 error
             } = await supabase
                 .from("news")
-                .update(updateData)
+                .update(
+                    updateData
+                )
                 .eq(
                     "id",
                     id
@@ -2272,7 +2414,8 @@ app.put(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "แก้ไขข่าวสารสำเร็จ",
@@ -2287,7 +2430,8 @@ app.put(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "แก้ไขข่าวสารไม่สำเร็จ"
@@ -2317,7 +2461,9 @@ app.delete(
         try {
 
             const id =
-                req.params.id;
+                String(
+                    req.params.id
+                );
 
             const {
                 data,
@@ -2341,7 +2487,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบข่าวสาร"
@@ -2370,7 +2517,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบข่าวสารสำเร็จ"
@@ -2383,7 +2531,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบข่าวสารไม่สำเร็จ"
@@ -2412,6 +2561,11 @@ app.delete(
 
         try {
 
+            const id =
+                String(
+                    req.params.id
+                );
+
             const {
                 data,
                 error
@@ -2422,7 +2576,7 @@ app.delete(
                 )
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 )
                 .maybeSingle();
 
@@ -2434,7 +2588,8 @@ app.delete(
 
                 return res.status(404).json({
 
-                    success: false,
+                    success:
+                        false,
 
                     message:
                         "ไม่พบข่าวสาร"
@@ -2462,7 +2617,7 @@ app.delete(
                 })
                 .eq(
                     "id",
-                    req.params.id
+                    id
                 );
 
             if (updateError) {
@@ -2471,7 +2626,8 @@ app.delete(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
                 message:
                     "ลบรูปข่าวสารสำเร็จ"
@@ -2484,7 +2640,8 @@ app.delete(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
                 message:
                     "ลบรูปไม่สำเร็จ"
@@ -2530,9 +2687,11 @@ app.get(
 
                 return res.status(500).json({
 
-                    success: false,
+                    success:
+                        false,
 
-                    connected: false,
+                    connected:
+                        false,
 
                     message:
                         "เชื่อมต่อ Supabase ไม่สำเร็จ",
@@ -2546,9 +2705,11 @@ app.get(
 
             return res.json({
 
-                success: true,
+                success:
+                    true,
 
-                connected: true,
+                connected:
+                    true,
 
                 message:
                     "เชื่อมต่อ Supabase สำเร็จ",
@@ -2563,9 +2724,11 @@ app.get(
 
             return res.status(500).json({
 
-                success: false,
+                success:
+                    false,
 
-                connected: false,
+                connected:
+                    false,
 
                 message:
                     "เกิดข้อผิดพลาดในการเชื่อมต่อ Supabase"
@@ -2583,11 +2746,15 @@ app.get(
 ===================================================== */
 
 app.use(
-    (req: Request, res: Response) => {
+    (
+        req: Request,
+        res: Response
+    ) => {
 
         return res.status(404).json({
 
-            success: false,
+            success:
+                false,
 
             message:
                 "ไม่พบ API นี้",
@@ -2611,12 +2778,15 @@ app.listen(
     () => {
 
         console.log("");
+
         console.log(
             "======================================"
         );
+
         console.log(
             " ADS API"
         );
+
         console.log(
             "======================================"
         );
